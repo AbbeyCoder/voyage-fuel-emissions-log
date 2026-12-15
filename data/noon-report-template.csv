@@ -1,0 +1,2 @@
+date,vessel,voyage,from_port,to_port,fuel_type,fuel_tonnes,distance_nm,hours_underway,cargo_tonnes,notes
+2026-01-15,Example Vessel,V-001,Port A,Port B,VLSFO,12.4,210,19.5,5000,Replace this example row with your own noon-report figures

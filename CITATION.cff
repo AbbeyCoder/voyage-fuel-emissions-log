@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this tool or its derived datasets, please cite it as below, and keep the original data attributions in DATA_SOURCES.md."
+title: "Voyage Fuel & Emissions Log"
+abstract: >-
+  A dependency-free browser tool that turns vessel noon-report CSV data into
+  an account of fuel use and tank-to-wake CO2 emissions, set against real
+  EU MRV fleet data (EMSA THETIS-MRV, 2025) and IMF PortWatch Nigeria port
+  activity aggregates, with a reproducible data pipeline.
+authors:
+  - family-names: Bambe
+    given-names: Abiodun Emmanuel
+repository-code: "https://github.com/AbbeyCoder/voyage-fuel-emissions-log"
+license: MIT
+keywords:
+  - maritime
+  - shipping
+  - fuel consumption
+  - CO2 emissions
+  - EU MRV
+  - noon report
+  - Nigeria
+  - naval architecture

@@ -1,0 +1,40 @@
+{
+  "source": "EMSA THETIS-MRV public emission reports",
+  "source_url": "https://mrv.emsa.europa.eu/#public/emission-report",
+  "reporting_year": 2025,
+  "source_file_version": 112,
+  "source_file_generated": "15-12-2026 05:21:52",
+  "source_file_name": "2025-v112-15122026-EU MRV Publication of information",
+  "downloaded_on": "2026-12-15",
+  "source_sha256": "ede9d6d055eac0bcc31eaefa0218a481233244111e6aef9ab96d14d831f1a015",
+  "derived_file": "eu_mrv_2025_cargo_cohort.csv",
+  "derived_sha256": "c6f9c2b1c6887260e4cd52345d2a2fd385dbfa2f4e77b1a0071d174b4d1ec49b",
+  "derived_rows": 13806,
+  "cohort_ship_types": [
+    "Bulk carrier",
+    "Chemical tanker",
+    "Combination carrier",
+    "Container ship",
+    "Container/ro-ro cargo ship",
+    "Gas carrier",
+    "General cargo ship",
+    "LNG carrier",
+    "Oil tanker",
+    "Refrigerated cargo carrier",
+    "Ro-ro ship",
+    "Vehicle carrier"
+  ],
+  "filter_log": {
+    "source_rows_full_ers": 17544,
+    "after_cargo_type_cohort": 15812,
+    "duplicate_imo_rows_dropped": 0,
+    "after_imo_dedupe": 15812,
+    "excluded_nonpositive_or_missing": 1997,
+    "after_positive_values": 13815,
+    "excluded_implausible_avg_speed": 9,
+    "final_cohort_rows": 13806,
+    "nigeria_registry_rows_in_cohort": 0,
+    "nigeria_registry_rows_in_source": 0
+  },
+  "attribution": "Source: European Maritime Safety Agency (EMSA), THETIS-MRV, EU MRV publication of information. \u00a9 European Union / EMSA."
+}

@@ -1,0 +1,14 @@
+{
+  "name": "voyage-fuel-emissions-log",
+  "version": "0.2.0",
+  "description": "Import noon-report CSV data and analyse vessel fuel use and tank-to-wake CO2 emissions, set against real EU MRV fleet data and IMF PortWatch Nigeria port activity.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000",
+    "validate-data": "python3 scripts/validate_data.py",
+    "build-data": "python3 scripts/build_real_data.py",
+    "build-data:offline": "python3 scripts/build_real_data.py --offline"
+  }
+}

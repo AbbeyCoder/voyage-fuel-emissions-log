@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyage Fuel &amp; Emissions Log — noon-report fuel and CO₂ analysis</title>
+<meta name="description" content="A small browser tool for vessel operators: import noon-report CSV data and analyse fuel use and tank-to-wake CO2 emissions, set against real EU MRV fleet data and IMF PortWatch Nigeria port activity. Runs entirely in your browser; your data never leaves your machine.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="masthead">
+  <p class="kicker">A working logbook tool · built by a marine engineer who now writes code</p>
+  <h1>Voyage Fuel &amp; Emissions Log</h1>
+  <p class="standfirst">
+    Small fleets still run on noon reports and spreadsheets. This tool takes the
+    noon-report figures you already collect — fuel burned, distance steamed, hours
+    underway — and turns them into a clear account of fuel use and CO<sub>2</sub>
+    emissions, vessel by vessel, day by day. Further down, the same page sets those
+    figures against real published data: 13,806 cargo ships from the EU MRV
+    register for 2025, and monthly port activity for 29 Nigerian ports from IMF
+    PortWatch. Everything runs in your browser. Nothing is uploaded anywhere.
+  </p>
+  <p class="byline">By Abiodun Emmanuel Bambe — marine engineer (FUPRE), front-end developer.
+  Tank-to-wake CO<sub>2</sub> only, using published IMO/EU default factors.
+  An operational logbook, <strong>not</strong> a compliance instrument.</p>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------- data -->
+  <section aria-labelledby="data-heading">
+    <div class="section-head">
+      <span class="section-no">01</span>
+      <h2 id="data-heading">Bring in the noon reports</h2>
+    </div>
+    <div class="with-margin">
+      <div>
+        <div class="controls">
+          <button type="button" id="load-demo">Load the demo dataset</button>
+          <label class="file-label" for="csv-file">Import your CSV file</label>
+          <input type="file" id="csv-file" accept=".csv,text/csv">
+          <button type="button" id="download-template" class="quiet">Download the CSV template</button>
+        </div>
+        <p id="data-status" class="status" role="status" aria-live="polite">
+          No data loaded yet. Start with the demo dataset to see how it reads,
+          or import your own noon reports.
+        </p>
+        <div id="messages" hidden>
+          <h3>Import notes</h3>
+          <ul id="message-list"></ul>
+        </div>
+        <details class="format-note">
+          <summary>What columns does the CSV need?</summary>
+          <p>One row per noon report (or per leg). Required columns:</p>
+          <p><code>date, vessel, fuel_type, fuel_tonnes, distance_nm, hours_underway</code></p>
+          <p>Optional columns: <code>voyage, from_port, to_port, cargo_tonnes, notes</code>.
+          Dates as <code>YYYY-MM-DD</code>. Fuel types: HFO, LFO (VLSFO is accepted and
+          treated as LFO), MDO, MGO, LNG, LPG_PROPANE, LPG_BUTANE, METHANOL, ETHANOL.
+          A row with zero distance is read as in-port or at-anchor consumption:
+          its fuel and CO<sub>2</sub> count in the totals, but it is kept out of the
+          per-mile figures. The template file shows the shape with one example row.</p>
+        </details>
+      </div>
+      <aside class="margin-note">
+        <p><span class="demo-stamp">Demo data</span></p>
+        <p>The bundled dataset is invented — three fictional vessels on illustrative
+        West African coastal routes in November 2026. It exists so you can judge the
+        tool before trusting it with real figures. One row is deliberately heavy on
+        fuel so you can see how the flags work.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------- filters -->
+  <section aria-labelledby="filter-heading" id="results" hidden>
+    <div class="section-head">
+      <span class="section-no">02</span>
+      <h2 id="filter-heading">Read the account</h2>
+    </div>
+
+    <form class="filters" id="filters">
+      <div>
+        <label for="filter-vessel">Vessel</label>
+        <select id="filter-vessel"><option value="">All vessels</option></select>
+      </div>
+      <div>
+        <label for="filter-fuel">Fuel type</label>
+        <select id="filter-fuel"><option value="">All fuel types</option></select>
+      </div>
+      <div>
+        <label for="filter-from">From date</label>
+        <input type="date" id="filter-from">
+      </div>
+      <div>
+        <label for="filter-to">To date</label>
+        <input type="date" id="filter-to">
+      </div>
+      <div class="filter-actions">
+        <button type="button" id="clear-filters" class="quiet">Clear filters</button>
+      </div>
+    </form>
+
+    <h3 class="subhead">The totals for this selection</h3>
+    <dl class="kpi-ledger" id="kpi-ledger"></dl>
+    <p class="footnote" id="kpi-note"></p>
+
+    <h3 class="subhead">Fuel and CO<sub>2</sub> by day</h3>
+    <figure>
+      <div id="chart-daily" class="chart"></div>
+      <figcaption>Bars: fuel burned each day (tonnes, left axis).
+      Line: tank-to-wake CO<sub>2</sub> (tonnes, right axis). The full figures are in the table below.</figcaption>
+    </figure>
+
+    <h3 class="subhead">Speed against fuel per mile</h3>
+    <div class="with-margin">
+      <figure>
+        <div id="chart-scatter" class="chart"></div>
+        <figcaption>Each point is one underway noon report. Fuel per mile normally
+        climbs steeply with speed; a point sitting well above its neighbours is
+        worth a question before it becomes a habit.</figcaption>
+      </figure>
+      <aside class="margin-note">
+        <p>From the engine room: a high point is not automatically a fault.
+        Head weather, currents, a fouled hull, laden condition — or a figure
+        copied wrongly at midnight — can all put it there. The flag only says
+        <em>go and look</em>.</p>
+      </aside>
+    </div>
+
+    <h3 class="subhead">CO<sub>2</sub> by vessel</h3>
+    <figure>
+      <div id="chart-vessel" class="chart"></div>
+      <figcaption>Total tank-to-wake CO<sub>2</sub> per vessel in this selection,
+      including in-port consumption.</figcaption>
+    </figure>
+
+    <h3 class="subhead">The noon reports, with flags</h3>
+    <div class="table-wrap">
+      <table id="voyage-table">
+        <caption>Imported noon reports in the current selection, enriched with calculated
+        CO<sub>2</sub>, average speed and fuel per nautical mile. Flags mark rows whose
+        fuel per mile is far from the median — a prompt to check, not a verdict.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Vessel</th>
+            <th scope="col">Leg</th>
+            <th scope="col">Fuel</th>
+            <th scope="col" class="num">Fuel (t)</th>
+            <th scope="col" class="num">CO<sub>2</sub> (t)</th>
+            <th scope="col" class="num">Distance (nm)</th>
+            <th scope="col" class="num">Hours</th>
+            <th scope="col" class="num">Avg speed (kn)</th>
+            <th scope="col" class="num">Fuel (t/nm)</th>
+            <th scope="col">Flags &amp; notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="controls export-controls">
+      <button type="button" id="export-csv">Export summary CSV</button>
+      <button type="button" id="export-json" class="quiet">Export full data as JSON</button>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------- real data -->
+  <section aria-labelledby="real-heading">
+    <div class="section-head">
+      <span class="section-no">03</span>
+      <h2 id="real-heading">What the real registers say</h2>
+    </div>
+    <div class="prose">
+      <p>The demo dataset above is invented, and I label it that way every time it
+      appears. This section is different. It is built from two public registers,
+      downloaded from the official sources and kept in this repository with their
+      checksums, so anyone can re-run the pipeline and get the same numbers.</p>
+    </div>
+
+    <h3 class="subhead">13,806 cargo ships, one year of EU MRV reports</h3>
+    <div class="with-margin">
+      <div class="prose">
+        <p>Under the EU MRV Regulation, large ships calling at European ports report
+        their fuel consumption and CO<sub>2</sub> emissions, and the European Maritime
+        Safety Agency (EMSA) publishes the reports. I took the 2025 publication
+        (version 112, generated 15 December 2026; 17,544 full emission reports),
+        kept the twelve cargo ship types, removed reports with missing or
+        non-positive figures and nine with implausible average speeds, and was left
+        with <strong>13,806 ships</strong>. Every exclusion is counted in the
+        manifest beside the data — nothing was dropped quietly.</p>
+        <p>Two honest limits before the numbers. First, MRV covers voyages to, from
+        and between EEA ports plus time at berth there. It is not a ship's whole
+        year and not world trade. Second, the publication file has no total-distance
+        column, so distance here is derived from the published per-mile figures:
+        <em>distance = fuel × 1,000 ÷ fuel per nautical mile</em>. I checked that
+        against the CO<sub>2</sub>-derived distance; they agree to within a quarter
+        of a percent, which is rounding.</p>
+        <p>One more thing worth stating plainly: I searched the register for
+        Nigeria-registered ships — Lagos, Apapa, Onne, Port Harcourt, Calabar,
+        Warri — and found <strong>none</strong>. That is why the Nigeria half of this
+        page comes from port activity data instead. As far as I could find, there is
+        no public Nigerian noon-report or vessel fuel dataset to use; if you know of
+        one, I would like to hear about it.</p>
+      </div>
+      <aside class="margin-note">
+        <p>Source: European Maritime Safety Agency (EMSA), THETIS-MRV, EU MRV
+        publication of information. © European Union / EMSA. Full provenance,
+        licence and column definitions are in <code>DATA_SOURCES.md</code>.</p>
+      </aside>
+    </div>
+
+    <dl class="kpi-ledger" id="real-kpi-ledger"></dl>
+    <p class="footnote" id="real-kpi-note"></p>
+
+    <h3 class="subhead">CO<sub>2</sub> per nautical mile, by ship type</h3>
+    <figure>
+      <div id="chart-real-types" class="chart"></div>
+      <figcaption>Median CO<sub>2</sub> per nautical mile for each cargo type in the
+      2025 cohort, with the middle half of ships (interquartile range) shown as the
+      paler bar. A container ship's median is about five times a general cargo
+      ship's — that is mostly size and speed, not a verdict on efficiency, because
+      there is no cargo denominator here. Read it as <em>what a mile costs</em>,
+      not <em>who is wasteful</em>.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table id="real-type-table">
+        <caption>The same cohort in figures. Medians and quartiles, not means —
+        a few very large ships would drag a mean around. CO<sub>2</sub> per tonne of
+        fuel near 3.13–3.20 is the oil-fuel signature; LNG carriers sit at 2.75
+        because methane carries less carbon per tonne, though that figure excludes
+        methane slip.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ship type</th>
+            <th scope="col" class="num">Ships</th>
+            <th scope="col" class="num">Fuel (t)</th>
+            <th scope="col" class="num">CO<sub>2</sub> (t)</th>
+            <th scope="col" class="num">Median kg CO<sub>2</sub>/nm</th>
+            <th scope="col" class="num">Middle half</th>
+            <th scope="col" class="num">Median speed (kn)</th>
+            <th scope="col" class="num">t CO<sub>2</sub>/t fuel</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="with-margin">
+      <div class="prose">
+        <p><strong>Speed is the expensive habit.</strong> Split the 2,238 container
+        ships into thirds by average speed and the fastest third (median 15.5 knots)
+        burned a median 252 kg of fuel per nautical mile, against 100 kg for the
+        slowest third (median 10.3 knots) — two and a half times as much per mile.
+        Bigger ships also tend to run faster, so this is not a controlled experiment.
+        But it is the same cubic relationship every engineer learns, visible in
+        2,238 real annual reports.</p>
+        <p><strong>Container ships dominate the totals.</strong> They are 16% of the
+        cohort by count and 41% of its fuel — 16.6 million tonnes of the 40.6 million
+        in scope. Any honest conversation about shipping emissions in European
+        waters starts there.</p>
+      </div>
+      <aside class="margin-note">
+        <p>The scatter beside this note plots a fixed sample of 725 ships from the
+        cohort — every k-th ship by IMO number within each type, so the sample is
+        reproducible, not cherry-picked. The full 13,806 rows are in
+        <code>data/real/</code>.</p>
+      </aside>
+    </div>
+
+    <figure>
+      <div id="chart-real-scatter" class="chart"></div>
+      <figcaption>Fuel burned against derived distance for the sampled ships,
+      log–log. Ships that traded only briefly in EEA waters sit at the lower left;
+      the diagonal band is the fleet's ordinary relationship between miles steamed
+      and fuel burned.</figcaption>
+    </figure>
+
+    <h3 class="subhead">Nigeria: 29 ports, counted from orbit</h3>
+    <div class="with-margin">
+      <div class="prose">
+        <p>IMF PortWatch estimates daily port activity from AIS ship-tracking data.
+        I aggregated its daily figures to calendar months for all 29 Nigerian ports
+        and terminals it covers, January 2019 to November 2026 — 2,784 port-months,
+        kept as a small derived aggregate with the attribution PortWatch asks for.
+        Port calls are arrivals at berth; import and export volumes are estimates
+        from draught changes, not customs records, so I use them for shape and
+        share, not as exact tonnages.</p>
+        <p><strong>Lagos is the country's front door.</strong> In 2025 it took 1,956
+        of Nigeria's 4,526 recorded port calls (43%) and about 70% of estimated
+        import volume. Onne (550 calls), Bonny (318) and Port Harcourt (307) follow.
+        <strong>Tankers are nearly half the traffic</strong> — 2,041 of 4,526 calls
+        in 2025 — which will surprise nobody who has stood a watch in Apapa.
+        And 2025 was the busiest year in the series: 4,526 calls, up from 4,164 in
+        2024 and above the previous high of 4,508 in 2021.</p>
+      </div>
+      <aside class="margin-note">
+        <p>Sources: Kpler; UN Global Platform; IMF PortWatch
+        (portwatch.imf.org). Estimates from AIS data — see
+        <code>DATA_SOURCES.md</code> for terms and known gaps, including AIS
+        anomaly days.</p>
+      </aside>
+    </div>
+
+    <figure>
+      <div id="chart-nigeria-monthly" class="chart"></div>
+      <figcaption>Recorded port calls per month across all 29 Nigerian ports and
+      terminals, January 2019 to November 2026. The current partial month is left
+      out of the line so eleven days do not look like a collapse. Monthly totals
+      move with trade, weather, congestion and AIS receiver coverage alike.</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table id="nigeria-port-table">
+        <caption>The ten busiest Nigerian ports and terminals in 2025 by recorded
+        port calls. Import and export columns are PortWatch draught-based estimates
+        in tonnes — useful for comparing ports, not a substitute for Nigerian Ports
+        Authority statistics.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Port / terminal</th>
+            <th scope="col" class="num">Port calls, 2025</th>
+            <th scope="col" class="num">of which tankers</th>
+            <th scope="col" class="num">Import est. (t)</th>
+            <th scope="col" class="num">Export est. (t)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------- methodology -->
+  <section aria-labelledby="method-heading">
+    <div class="section-head">
+      <span class="section-no">04</span>
+      <h2 id="method-heading">Methodology, stated plainly</h2>
+    </div>
+    <div class="with-margin">
+      <div class="prose">
+        <p><strong>CO<sub>2</sub> (tonnes) = fuel burned (tonnes) × emission factor</strong>,
+        using the published default tank-to-wake factors below. These are the same
+        defaults used in IMO EEDI/CII calculations (MEPC.364(79), Table 1) and in
+        EU MRV monitoring (Regulation (EU) 2015/757, Annex I, as amended by
+        Delegated Regulation (EU) 2023/2776).</p>
+        <div class="table-wrap">
+          <table id="factor-table">
+            <caption>Default tank-to-wake CO<sub>2</sub> emission factors used by this tool</caption>
+            <thead>
+              <tr><th scope="col">Fuel</th><th scope="col">Grades</th>
+              <th scope="col" class="num">t CO<sub>2</sub> / t fuel</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p><strong>Average speed</strong> is total distance over total hours underway —
+        distance-weighted, so a slow day counts for what it is. <strong>Fuel per
+        nautical mile</strong> and <strong>CO<sub>2</sub> per nautical mile</strong> use
+        underway rows only; in-port consumption is reported separately so harbour
+        days do not distort the steaming figures.</p>
+        <p><strong>Flags.</strong> A row is flagged when its fuel per mile is more than
+        1.5×, or less than 0.5×, the median for the same vessel (or for the whole
+        selection when a vessel has fewer than four underway rows). The thresholds
+        are deliberately coarse. Weather, currents, hull fouling, laden or ballast
+        condition, and plain copying errors can all explain a flag.</p>
+        <p><strong>What this tool does not do.</strong> It counts CO<sub>2</sub> only —
+        no methane slip for LNG, no N<sub>2</sub>O, no well-to-tank emissions. It does
+        not produce IMO DCS, CII, EU MRV or EU ETS compliance figures, and nothing
+        here is certified by anyone. Default factors are fleet averages; the fuel
+        in your tanks will differ slightly batch by batch. Treat the output as a
+        well-kept operational account, and use your verified monitoring plan for
+        anything a regulator will read.</p>
+      </div>
+      <aside class="margin-note">
+        <p>Why show the workings? Because a number nobody can check is just an
+        opinion with decimals. Every formula here is short enough to verify
+        with a pencil — that is the point.</p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Voyage Fuel &amp; Emissions Log — code open source under the MIT licence;
+  data under its sources' terms (see <code>DATA_SOURCES.md</code>).
+  Demo figures are invented; your imported figures never leave your browser.</p>
+  <p>Real data: European Maritime Safety Agency (EMSA), THETIS-MRV, EU MRV
+  publication of information, © European Union / EMSA. Sources: Kpler;
+  UN Global Platform; IMF PortWatch (portwatch.imf.org).</p>
+  <p>Built as a first public project at the meeting point of two trades:
+  marine engineering and front-end development.</p>
+</footer>
+
+<script src="js/calc.js"></script>
+<script src="js/demo-data.js"></script>
+<script src="js/real-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/real.js"></script>
+</body>
+</html>
