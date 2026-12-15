@@ -79,6 +79,20 @@ public Nigerian noon-report or vessel fuel dataset with defensible provenance
 and did not find one — that gap is documented in
 [DATA_SOURCES.md](DATA_SOURCES.md), not papered over.
 
+## Download the datasets
+
+The real datasets behind every figure above are in this repo, free to
+download and check:
+
+- [EU MRV 2025 cargo cohort — 13,806 verified ships (CSV, 1.5 MB)](data/real/eu_mrv_2025_cargo_cohort.csv)
+  · [manifest with checksum](data/real/eu_mrv_2025_manifest.json)
+- [Nigeria PortWatch monthly port activity 2019–2026 — 29 ports (CSV, 426 KB)](data/real/nigeria_portwatch_monthly.csv)
+  · [manifest with checksum](data/real/nigeria_portwatch_manifest.json)
+
+Sources: EMSA THETIS-MRV (acknowledge EMSA as original source) and
+Kpler; UN Global Platform; IMF PortWatch (portwatch.imf.org). Provenance,
+licences and reproduction steps: [DATA_SOURCES.md](DATA_SOURCES.md).
+
 ## KPI insights
 
 The KPIs I defined for this project, how each is calculated, and what the
