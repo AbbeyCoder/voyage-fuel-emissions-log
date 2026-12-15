@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voyage Fuel &amp; Emissions Log — noon-report fuel and CO₂ analysis</title>
-<meta name="description" content="A small browser tool for vessel operators: import noon-report CSV data and analyse fuel use and tank-to-wake CO2 emissions, set against real EU MRV fleet data and IMF PortWatch Nigeria port activity. Runs entirely in your browser; your data never leaves your machine.">
+<title>Voyage Fuel &amp; Emissions Log — real fleet emissions and Nigeria port data</title>
+<meta name="description" content="Real shipping data, read plainly: 13,806 cargo ships from the EU MRV register (EMSA THETIS-MRV, 2025) and monthly port activity for 29 Nigerian ports from IMF PortWatch — plus a browser tool to analyse your own noon-report fuel and CO2 figures.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="masthead">
-  <p class="kicker">A working logbook tool · built by a marine engineer who now writes code</p>
+  <p class="kicker">Real registers, read plainly · by a marine engineer who now writes code</p>
   <h1>Voyage Fuel &amp; Emissions Log</h1>
   <p class="standfirst">
-    Small fleets still run on noon reports and spreadsheets. This tool takes the
-    noon-report figures you already collect — fuel burned, distance steamed, hours
-    underway — and turns them into a clear account of fuel use and CO<sub>2</sub>
-    emissions, vessel by vessel, day by day. Further down, the same page sets those
-    figures against real published data: 13,806 cargo ships from the EU MRV
-    register for 2025, and monthly port activity for 29 Nigerian ports from IMF
-    PortWatch. Everything runs in your browser. Nothing is uploaded anywhere.
+    I wanted to know what a mile at sea really costs in fuel and carbon, so I went
+    to the registers instead of guessing. This page opens with real published
+    data: <strong>13,806 cargo ships</strong> from the EU MRV register for 2025 —
+    40.6 million tonnes of fuel, 125.3 million tonnes of CO<sub>2</sub> — and
+    monthly port activity for <strong>29 Nigerian ports</strong> from IMF
+    PortWatch, where Lagos took 43% of the country's 4,526 recorded port calls
+    in 2025. Every figure below traces back to a source file kept in this
+    repository. Further down there is also a small tool that reads your own
+    noon reports the same way, in your browser, with nothing uploaded anywhere.
   </p>
   <p class="byline">By Abiodun Emmanuel Bambe — marine engineer (FUPRE), front-end developer.
   Tank-to-wake CO<sub>2</sub> only, using published IMO/EU default factors.
@@ -27,155 +29,17 @@
 </header>
 
 <main>
-  <!-- ---------------------------------------------------------- data -->
-  <section aria-labelledby="data-heading">
-    <div class="section-head">
-      <span class="section-no">01</span>
-      <h2 id="data-heading">Bring in the noon reports</h2>
-    </div>
-    <div class="with-margin">
-      <div>
-        <div class="controls">
-          <button type="button" id="load-demo">Load the demo dataset</button>
-          <label class="file-label" for="csv-file">Import your CSV file</label>
-          <input type="file" id="csv-file" accept=".csv,text/csv">
-          <button type="button" id="download-template" class="quiet">Download the CSV template</button>
-        </div>
-        <p id="data-status" class="status" role="status" aria-live="polite">
-          No data loaded yet. Start with the demo dataset to see how it reads,
-          or import your own noon reports.
-        </p>
-        <div id="messages" hidden>
-          <h3>Import notes</h3>
-          <ul id="message-list"></ul>
-        </div>
-        <details class="format-note">
-          <summary>What columns does the CSV need?</summary>
-          <p>One row per noon report (or per leg). Required columns:</p>
-          <p><code>date, vessel, fuel_type, fuel_tonnes, distance_nm, hours_underway</code></p>
-          <p>Optional columns: <code>voyage, from_port, to_port, cargo_tonnes, notes</code>.
-          Dates as <code>YYYY-MM-DD</code>. Fuel types: HFO, LFO (VLSFO is accepted and
-          treated as LFO), MDO, MGO, LNG, LPG_PROPANE, LPG_BUTANE, METHANOL, ETHANOL.
-          A row with zero distance is read as in-port or at-anchor consumption:
-          its fuel and CO<sub>2</sub> count in the totals, but it is kept out of the
-          per-mile figures. The template file shows the shape with one example row.</p>
-        </details>
-      </div>
-      <aside class="margin-note">
-        <p><span class="demo-stamp">Demo data</span></p>
-        <p>The bundled dataset is invented — three fictional vessels on illustrative
-        West African coastal routes in November 2026. It exists so you can judge the
-        tool before trusting it with real figures. One row is deliberately heavy on
-        fuel so you can see how the flags work.</p>
-      </aside>
-    </div>
-  </section>
-
-  <!-- ------------------------------------------------------- filters -->
-  <section aria-labelledby="filter-heading" id="results" hidden>
-    <div class="section-head">
-      <span class="section-no">02</span>
-      <h2 id="filter-heading">Read the account</h2>
-    </div>
-
-    <form class="filters" id="filters">
-      <div>
-        <label for="filter-vessel">Vessel</label>
-        <select id="filter-vessel"><option value="">All vessels</option></select>
-      </div>
-      <div>
-        <label for="filter-fuel">Fuel type</label>
-        <select id="filter-fuel"><option value="">All fuel types</option></select>
-      </div>
-      <div>
-        <label for="filter-from">From date</label>
-        <input type="date" id="filter-from">
-      </div>
-      <div>
-        <label for="filter-to">To date</label>
-        <input type="date" id="filter-to">
-      </div>
-      <div class="filter-actions">
-        <button type="button" id="clear-filters" class="quiet">Clear filters</button>
-      </div>
-    </form>
-
-    <h3 class="subhead">The totals for this selection</h3>
-    <dl class="kpi-ledger" id="kpi-ledger"></dl>
-    <p class="footnote" id="kpi-note"></p>
-
-    <h3 class="subhead">Fuel and CO<sub>2</sub> by day</h3>
-    <figure>
-      <div id="chart-daily" class="chart"></div>
-      <figcaption>Bars: fuel burned each day (tonnes, left axis).
-      Line: tank-to-wake CO<sub>2</sub> (tonnes, right axis). The full figures are in the table below.</figcaption>
-    </figure>
-
-    <h3 class="subhead">Speed against fuel per mile</h3>
-    <div class="with-margin">
-      <figure>
-        <div id="chart-scatter" class="chart"></div>
-        <figcaption>Each point is one underway noon report. Fuel per mile normally
-        climbs steeply with speed; a point sitting well above its neighbours is
-        worth a question before it becomes a habit.</figcaption>
-      </figure>
-      <aside class="margin-note">
-        <p>From the engine room: a high point is not automatically a fault.
-        Head weather, currents, a fouled hull, laden condition — or a figure
-        copied wrongly at midnight — can all put it there. The flag only says
-        <em>go and look</em>.</p>
-      </aside>
-    </div>
-
-    <h3 class="subhead">CO<sub>2</sub> by vessel</h3>
-    <figure>
-      <div id="chart-vessel" class="chart"></div>
-      <figcaption>Total tank-to-wake CO<sub>2</sub> per vessel in this selection,
-      including in-port consumption.</figcaption>
-    </figure>
-
-    <h3 class="subhead">The noon reports, with flags</h3>
-    <div class="table-wrap">
-      <table id="voyage-table">
-        <caption>Imported noon reports in the current selection, enriched with calculated
-        CO<sub>2</sub>, average speed and fuel per nautical mile. Flags mark rows whose
-        fuel per mile is far from the median — a prompt to check, not a verdict.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Vessel</th>
-            <th scope="col">Leg</th>
-            <th scope="col">Fuel</th>
-            <th scope="col" class="num">Fuel (t)</th>
-            <th scope="col" class="num">CO<sub>2</sub> (t)</th>
-            <th scope="col" class="num">Distance (nm)</th>
-            <th scope="col" class="num">Hours</th>
-            <th scope="col" class="num">Avg speed (kn)</th>
-            <th scope="col" class="num">Fuel (t/nm)</th>
-            <th scope="col">Flags &amp; notes</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-
-    <div class="controls export-controls">
-      <button type="button" id="export-csv">Export summary CSV</button>
-      <button type="button" id="export-json" class="quiet">Export full data as JSON</button>
-    </div>
-  </section>
-
   <!-- ----------------------------------------------------- real data -->
   <section aria-labelledby="real-heading">
     <div class="section-head">
-      <span class="section-no">03</span>
+      <span class="section-no">01</span>
       <h2 id="real-heading">What the real registers say</h2>
     </div>
     <div class="prose">
-      <p>The demo dataset above is invented, and I label it that way every time it
-      appears. This section is different. It is built from two public registers,
-      downloaded from the official sources and kept in this repository with their
-      checksums, so anyone can re-run the pipeline and get the same numbers.</p>
+      <p>Everything in this section comes from two public registers, downloaded
+      from the official sources and kept in this repository with their checksums,
+      so anyone can re-run the pipeline and get the same numbers I did. Where a
+      figure is an estimate, the page says so next to the figure.</p>
     </div>
 
     <h3 class="subhead">13,806 cargo ships, one year of EU MRV reports</h3>
@@ -331,6 +195,143 @@
     </div>
   </section>
 
+  <!-- ---------------------------------------------------------- data -->
+  <section aria-labelledby="data-heading">
+    <div class="section-head">
+      <span class="section-no">02</span>
+      <h2 id="data-heading">Your own noon reports, read the same way</h2>
+    </div>
+    <div class="with-margin">
+      <div>
+        <div class="controls">
+          <label class="file-label" for="csv-file">Import your CSV file</label>
+          <input type="file" id="csv-file" accept=".csv,text/csv">
+          <button type="button" id="download-template" class="quiet">Download the CSV template</button>
+        </div>
+        <p id="data-status" class="status" role="status" aria-live="polite">
+          No file loaded yet. Import a noon-report CSV and the account appears
+          below — fuel, CO<sub>2</sub>, fuel per mile, and the days worth a second look.
+        </p>
+        <div id="messages" hidden>
+          <h3>Import notes</h3>
+          <ul id="message-list"></ul>
+        </div>
+        <details class="format-note">
+          <summary>What columns does the CSV need?</summary>
+          <p>One row per noon report (or per leg). Required columns:</p>
+          <p><code>date, vessel, fuel_type, fuel_tonnes, distance_nm, hours_underway</code></p>
+          <p>Optional columns: <code>voyage, from_port, to_port, cargo_tonnes, notes</code>.
+          Dates as <code>YYYY-MM-DD</code>. Fuel types: HFO, LFO (VLSFO is accepted and
+          treated as LFO), MDO, MGO, LNG, LPG_PROPANE, LPG_BUTANE, METHANOL, ETHANOL.
+          A row with zero distance is read as in-port or at-anchor consumption:
+          its fuel and CO<sub>2</sub> count in the totals, but it is kept out of the
+          per-mile figures. The template file carries the column headings, ready for your figures.</p>
+        </details>
+      </div>
+      <aside class="margin-note">
+        <p>Your figures stay on your machine. The import runs entirely in this
+        browser tab — no server sees your noon reports, and closing the tab
+        clears them. Small fleets still run on noon reports and spreadsheets;
+        this is the pattern in those figures, made visible before the bunker
+        bill arrives.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------- filters -->
+  <section aria-labelledby="filter-heading" id="results" hidden>
+    <div class="section-head">
+      <span class="section-no">03</span>
+      <h2 id="filter-heading">Read the account</h2>
+    </div>
+
+    <form class="filters" id="filters">
+      <div>
+        <label for="filter-vessel">Vessel</label>
+        <select id="filter-vessel"><option value="">All vessels</option></select>
+      </div>
+      <div>
+        <label for="filter-fuel">Fuel type</label>
+        <select id="filter-fuel"><option value="">All fuel types</option></select>
+      </div>
+      <div>
+        <label for="filter-from">From date</label>
+        <input type="date" id="filter-from">
+      </div>
+      <div>
+        <label for="filter-to">To date</label>
+        <input type="date" id="filter-to">
+      </div>
+      <div class="filter-actions">
+        <button type="button" id="clear-filters" class="quiet">Clear filters</button>
+      </div>
+    </form>
+
+    <h3 class="subhead">The totals for this selection</h3>
+    <dl class="kpi-ledger" id="kpi-ledger"></dl>
+    <p class="footnote" id="kpi-note"></p>
+
+    <h3 class="subhead">Fuel and CO<sub>2</sub> by day</h3>
+    <figure>
+      <div id="chart-daily" class="chart"></div>
+      <figcaption>Bars: fuel burned each day (tonnes, left axis).
+      Line: tank-to-wake CO<sub>2</sub> (tonnes, right axis). The full figures are in the table below.</figcaption>
+    </figure>
+
+    <h3 class="subhead">Speed against fuel per mile</h3>
+    <div class="with-margin">
+      <figure>
+        <div id="chart-scatter" class="chart"></div>
+        <figcaption>Each point is one underway noon report. Fuel per mile normally
+        climbs steeply with speed; a point sitting well above its neighbours is
+        worth a question before it becomes a habit.</figcaption>
+      </figure>
+      <aside class="margin-note">
+        <p>From the engine room: a high point is not automatically a fault.
+        Head weather, currents, a fouled hull, laden condition — or a figure
+        copied wrongly at midnight — can all put it there. The flag only says
+        <em>go and look</em>.</p>
+      </aside>
+    </div>
+
+    <h3 class="subhead">CO<sub>2</sub> by vessel</h3>
+    <figure>
+      <div id="chart-vessel" class="chart"></div>
+      <figcaption>Total tank-to-wake CO<sub>2</sub> per vessel in this selection,
+      including in-port consumption.</figcaption>
+    </figure>
+
+    <h3 class="subhead">The noon reports, with flags</h3>
+    <div class="table-wrap">
+      <table id="voyage-table">
+        <caption>Imported noon reports in the current selection, enriched with calculated
+        CO<sub>2</sub>, average speed and fuel per nautical mile. Flags mark rows whose
+        fuel per mile is far from the median — a prompt to check, not a verdict.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Vessel</th>
+            <th scope="col">Leg</th>
+            <th scope="col">Fuel</th>
+            <th scope="col" class="num">Fuel (t)</th>
+            <th scope="col" class="num">CO<sub>2</sub> (t)</th>
+            <th scope="col" class="num">Distance (nm)</th>
+            <th scope="col" class="num">Hours</th>
+            <th scope="col" class="num">Avg speed (kn)</th>
+            <th scope="col" class="num">Fuel (t/nm)</th>
+            <th scope="col">Flags &amp; notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="controls export-controls">
+      <button type="button" id="export-csv">Export summary CSV</button>
+      <button type="button" id="export-json" class="quiet">Export full data as JSON</button>
+    </div>
+  </section>
+
   <!-- --------------------------------------------------- methodology -->
   <section aria-labelledby="method-heading">
     <div class="section-head">
@@ -384,7 +385,7 @@
 <footer>
   <p>Voyage Fuel &amp; Emissions Log — code open source under the MIT licence;
   data under its sources' terms (see <code>DATA_SOURCES.md</code>).
-  Demo figures are invented; your imported figures never leave your browser.</p>
+  Your imported figures never leave your browser.</p>
   <p>Real data: European Maritime Safety Agency (EMSA), THETIS-MRV, EU MRV
   publication of information, © European Union / EMSA. Sources: Kpler;
   UN Global Platform; IMF PortWatch (portwatch.imf.org).</p>
@@ -393,7 +394,6 @@
 </footer>
 
 <script src="js/calc.js"></script>
-<script src="js/demo-data.js"></script>
 <script src="js/real-data.js"></script>
 <script src="js/app.js"></script>
 <script src="js/real.js"></script>

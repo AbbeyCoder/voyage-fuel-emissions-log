@@ -1,14 +1,15 @@
 # Data sources, terms and limits
 
-This repository contains three kinds of data, and they are not the same thing.
+This repository contains two kinds of data, and they are not the same thing.
 They are kept in separate places and labelled separately on the page:
 
 1. **Real, verified register data** — EU MRV emission reports published by the
    European Maritime Safety Agency (EMSA).
 2. **Real, estimated activity data** — Nigeria port activity estimated by
    IMF PortWatch from AIS ship-tracking data.
-3. **Invented demo data** — noon reports I made up so the import tool can be
-   judged before anyone trusts it with real figures.
+
+The noon-report import tool ships with no figures of its own — only a blank
+template with column headings. Whatever it reads, you brought.
 
 The code is MIT-licensed (see `LICENSE`). **That licence covers my code, not
 the data.** Each dataset stays under its source's terms, stated below.
@@ -120,7 +121,7 @@ the data.** Each dataset stays under its source's terms, stated below.
 - **Terms — read this before reusing.** IMF content is subject to IMF
   copyright and usage terms. The PortWatch FAQ directs questions about
   **commercial redistribution** to `copyright@imf.org`. This aggregate is
-  included for non-commercial research and portfolio demonstration with
+  included for non-commercial research and portfolio use with
   attribution. If you fork this project for commercial use, get IMF guidance
   first; do not assume the MIT licence on my code covers this data. It does
   not.
@@ -154,15 +155,7 @@ class split (`import_*_tonnes_est`, `export_*_tonnes_est`, plus
 deliberate: these are estimates and the column names should say so wherever
 the file travels.
 
-## 3. Demo noon reports (invented)
-
-`data/demo-noon-reports.csv` — 21 rows, three fictional vessels on
-illustrative West African coastal routes, November 2026. Every figure was
-invented by me, including one deliberately fuel-heavy row so the anomaly
-flags are visible. It is labelled "demo data" on the page, in the export
-metadata, and here. It proves nothing about any real ship.
-
-## 4. The gap I could not fill
+## 3. The gap I could not fill
 
 I searched for a public Nigerian vessel fuel-consumption or noon-report
 dataset with defensible provenance — NIMASA publications, Nigerian Ports
@@ -176,7 +169,7 @@ can state. If NIMASA, the NPA, or a Nigerian operator ever publishes such a
 dataset, this page is ready for it — the import tool already speaks noon
 report.
 
-## 5. Reproducing all of this
+## 4. Reproducing all of this
 
 ```sh
 pip install pandas openpyxl   # only the EMSA spreadsheet step needs these

@@ -53,7 +53,7 @@ test('parseCsv throws on an unterminated quoted field', () => {
 
 test('validateRows enriches rows with CO2, speed and per-mile figures', () => {
   const { rows, errors } = load(HEADER + '\n' +
-    '2026-11-02,Demo Tanker,D1,Apapa,Onne,VLSFO,12.6,200,20,4000,Laden\n');
+    '2026-11-02,MV Test Tanker,D1,Apapa,Onne,VLSFO,12.6,200,20,4000,Laden\n');
   assert.deepEqual(errors, []);
   assert.equal(rows.length, 1);
   const r = rows[0];
@@ -172,16 +172,21 @@ test('buildSummaryCsv has one line per vessel plus a total', () => {
   assert.match(lines[3], /^ALL VESSELS,2,13,/);
 });
 
-test('the bundled demo dataset validates cleanly and flags its outlier', () => {
-  const demoPath = path.join(__dirname, '..', 'data', 'demo-noon-reports.csv');
-  const { rows, errors } = load(fs.readFileSync(demoPath, 'utf8'));
-  assert.deepEqual(errors, []);
-  assert.equal(rows.length, 21);
-  assert.equal(Calc.groupByVessel(rows).length, 3);
-  const flagged = Calc.detectAnomalies(rows)
-    .filter((r) => r.flags.some((f) => f.kind === 'high'));
-  assert.ok(flagged.length >= 1, 'expected at least the deliberate heavy-weather row to flag');
-  assert.ok(flagged.some((r) => r.vessel === 'Demo Coastal Tanker' && r.date === '2026-11-11'));
+test('the committed EU MRV cohort is real register data with the published totals', () => {
+  const cohortPath = path.join(__dirname, '..', 'data', 'real', 'eu_mrv_2025_cargo_cohort.csv');
+  const parsed = Calc.parseCsv(fs.readFileSync(cohortPath, 'utf8'));
+  assert.equal(parsed.rows.length, 13806);
+  const fuel = parsed.rows.reduce((sum, r) => sum + Number(r.fuel_tonnes), 0);
+  const co2 = parsed.rows.reduce((sum, r) => sum + Number(r.co2_tonnes), 0);
+  assert.ok(Math.abs(fuel / 1e6 - 40.6) < 0.1, 'fuel total ~40.6 Mt, got ' + fuel);
+  assert.ok(Math.abs(co2 / 1e6 - 125.3) < 0.1, 'CO2 total ~125.3 Mt, got ' + co2);
+});
+
+test('the noon-report template carries headings only, no sample figures', () => {
+  const tplPath = path.join(__dirname, '..', 'data', 'noon-report-template.csv');
+  const lines = fs.readFileSync(tplPath, 'utf8').trim().split('\n');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^date,vessel,voyage,from_port,to_port,fuel_type,/);
 });
 
 /* ------------------------------------------------ real-data helpers */

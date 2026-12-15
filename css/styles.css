@@ -120,18 +120,6 @@ h2 {
 
 .margin-note p { margin-top: 0; }
 
-.demo-stamp {
-  display: inline-block;
-  font-family: var(--mono);
-  font-style: normal;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--rust);
-  border: 1.5px solid var(--rust);
-  padding: 0.18rem 0.5rem;
-  transform: rotate(-2deg);
-}
 
 /* ---------------------------------------------------------- controls */
 

@@ -1,9 +1,10 @@
 # Voyage Fuel & Emissions Log
 
-A small browser tool that turns vessel **noon reports** into a clear account of
-fuel use and CO₂ emissions — and sets that account against real published data:
-13,806 cargo ships from the EU MRV register, and monthly port activity for
-29 Nigerian ports from IMF PortWatch.
+Real shipping data, read plainly: **13,806 cargo ships** from the EU MRV
+register for 2025 (40.6 million tonnes of fuel, 125.3 million tonnes of CO₂),
+and monthly port activity for **29 Nigerian ports** from IMF PortWatch. Below
+the registers sits a small browser tool that reads your own vessel **noon
+reports** the same way — fuel use and CO₂ emissions, vessel by vessel.
 
 ## Screenshots
 
@@ -24,8 +25,8 @@ opened straight from disk.
 
 ## The real data, and what it says
 
-I did not want this repository to rest on invented figures alone, so the page
-carries a second half built from two public registers. Both datasets are in
+I wanted real numbers, so the page is built on two public registers,
+downloaded from the official sources. Both datasets are in
 [`data/real/`](data/real/) with manifests, checksums and a reproducible
 pipeline; provenance, terms and limits are in
 [DATA_SOURCES.md](DATA_SOURCES.md).
@@ -108,12 +109,9 @@ checking, querying and presenting the same KPIs. Sources and limits are in
 
 ## What it does
 
-- **Real-data section built in** — EU MRV cohort and Nigeria port activity,
+- **Real registers up front** — EU MRV cohort and Nigeria port activity,
   with charts and tables whose every figure can be traced to a CSV in this
   repository
-- **Demo dataset built in** — three fictional vessels, clearly labelled as
-  invented data, so you can judge the import tool before trusting it with
-  real figures
 - **CSV import** with row-by-row validation: bad rows are reported with their
   line number and the reason, good rows still load
 - **Filters** by vessel, fuel type and date range
@@ -135,8 +133,8 @@ No build step, no dependencies, no server required:
 
 1. Download or clone this repository.
 2. Open `index.html` in a browser.
-3. Read the real-data section, click **Load the demo dataset**, or import
-   your own CSV.
+3. Read the real registers, then import your own noon-report CSV if you
+   want your fleet read the same way.
 
 If you prefer a local server (`npm start` runs Python's built-in one), that
 works too — the tool behaves the same either way.
@@ -165,8 +163,8 @@ date,vessel,fuel_type,fuel_tonnes,distance_nm,hours_underway
 ```
 
 Optional columns: `voyage`, `from_port`, `to_port`, `cargo_tonnes`, `notes`.
-A ready-made file is in [`data/noon-report-template.csv`](data/noon-report-template.csv),
-and the demo figures are in [`data/demo-noon-reports.csv`](data/demo-noon-reports.csv).
+A ready-made template with the column headings is in
+[`data/noon-report-template.csv`](data/noon-report-template.csv).
 
 Rules the importer applies:
 
@@ -232,13 +230,12 @@ Other definitions:
 - **Noon reports are only as good as the noon report.** Tank soundings,
   flow-meter readings and distance-over-ground versus distance-through-water
   all carry error. The flags help you spot the worst of it; they cannot fix it.
-- **Demo data is invented**, and labelled as such everywhere it appears.
-  Real data is labelled with its source, version and download date.
+- **Real data only.** Every figure on the page comes from the registers
+  named above, labelled with source, version and download date, or from a
+  CSV you import yourself.
 
 ## Roadmap
 
-- [ ] Screenshot of the real-data section in this README (needs a browser
-      render; not faked in the meantime)
 - [ ] Bunker delivery note fields (density, sulphur) for users who have them
 - [ ] Laden/ballast marker per row, so flags compare like with like
 - [ ] Rolling 30-day fuel-per-mile trend per vessel
@@ -269,11 +266,9 @@ in a footnote nobody reads. Honest labelling is a feature, not a disclaimer.
 index.html                  the page
 css/styles.css              paper-and-ink editorial styling, no framework
 js/calc.js                  all calculations — pure functions, no DOM
-js/demo-data.js             the invented demo dataset, embedded for file:// use
 js/real-data.js             generated real-data aggregates (do not edit by hand)
 js/app.js                   noon-report wiring: import, render, export
 js/real.js                  real-data section rendering
-data/demo-noon-reports.csv  the demo figures as a CSV (invented)
 data/noon-report-template.csv
 data/real/                  derived real-data CSVs + manifests with checksums
 scripts/                    fetch/build/validate pipeline (see DATA_SOURCES.md)

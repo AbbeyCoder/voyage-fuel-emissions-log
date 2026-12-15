@@ -10,18 +10,16 @@
 
   var TEMPLATE_CSV = [
     'date,vessel,voyage,from_port,to_port,fuel_type,fuel_tonnes,distance_nm,hours_underway,cargo_tonnes,notes',
-    '2026-01-15,Example Vessel,V-001,Port A,Port B,VLSFO,12.4,210,19.5,5000,Replace this example row with your own noon-report figures',
     ''
   ].join('\n');
 
   var state = {
     rows: [],            // validated + enriched rows, unfiltered
-    sourceLabel: null,   // human description of where the data came from
-    isDemo: false
+    sourceLabel: null    // human description of where the data came from
   };
 
   var el = {};
-  ['load-demo', 'csv-file', 'download-template', 'data-status', 'messages',
+  ['csv-file', 'download-template', 'data-status', 'messages',
    'message-list', 'results', 'filter-vessel', 'filter-fuel', 'filter-from',
    'filter-to', 'clear-filters', 'kpi-ledger', 'kpi-note', 'chart-daily',
    'chart-scatter', 'chart-vessel', 'voyage-table', 'export-csv',
@@ -58,7 +56,7 @@
 
   /* -------------------------------------------------------- ingestion */
 
-  function ingest(csvText, sourceLabel, isDemo) {
+  function ingest(csvText, sourceLabel) {
     var parsed;
     try {
       parsed = Calc.parseCsv(csvText);
@@ -79,12 +77,11 @@
 
     state.rows = result.rows;
     state.sourceLabel = sourceLabel;
-    state.isDemo = isDemo;
 
     var vessels = Calc.groupByVessel(result.rows).map(function (g) { return g.key; });
     var dates = result.rows.map(function (r) { return r.date; }).sort();
     el['data-status'].innerHTML =
-      (isDemo ? '<strong>Demo data loaded</strong> — invented figures, ' : 'Loaded <strong>' + esc(sourceLabel) + '</strong> — ') +
+      'Loaded <strong>' + esc(sourceLabel) + '</strong> — ' +
       result.rows.length + ' noon reports, ' + vessels.length +
       (vessels.length === 1 ? ' vessel' : ' vessels') + ', ' +
       dates[0] + ' to ' + dates[dates.length - 1] + '.' +
@@ -164,7 +161,6 @@
       note += ' Of the fuel total, ' + fmt(s.inPortFuelTonnes, 1) +
         ' t was burned in port or at anchor and is excluded from the per-mile figures.';
     }
-    if (state.isDemo) note += ' Demo data — invented figures.';
     el['kpi-note'].textContent = note;
   }
 
@@ -322,15 +318,11 @@
 
   /* ------------------------------------------------------------- events */
 
-  el['load-demo'].addEventListener('click', function () {
-    ingest(window.DEMO_CSV, 'the bundled demo dataset', true);
-  });
-
   el['csv-file'].addEventListener('change', function (event) {
     var file = event.target.files && event.target.files[0];
     if (!file) return;
     var reader = new FileReader();
-    reader.onload = function () { ingest(String(reader.result), file.name, false); };
+    reader.onload = function () { ingest(String(reader.result), file.name); };
     reader.onerror = function () {
       showMessages([{ kind: 'error', text: 'The browser could not read ' + file.name + '.' }]);
     };
@@ -361,7 +353,7 @@
   el['export-json'].addEventListener('click', function () {
     var payload = Calc.buildExportJson(currentSelection(), {
       generatedAt: new Date().toISOString(),
-      source: state.isDemo ? 'bundled demo dataset (invented figures)' : state.sourceLabel
+      source: state.sourceLabel
     });
     download('voyage-fuel-emissions.json', JSON.stringify(payload, null, 2), 'application/json');
   });

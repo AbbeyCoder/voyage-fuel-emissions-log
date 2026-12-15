@@ -8,8 +8,8 @@ Ground rules, because this repository asks to be trusted:
 - **Data corrections need a source.** If a number here is wrong, show the
   register, version or page that says otherwise. Derived CSVs are regenerated
   by `scripts/build_real_data.py`, never edited by hand.
-- **No invented data.** Demo figures stay labelled as invented; real figures
-  keep their attribution and limits attached.
+- **Real data only.** Every figure keeps its source, attribution and limits
+  attached; nothing enters this repository without provenance.
 - **Keep it dependency-free.** The page must keep working opened from disk,
   with no CDN, no tracking and no build step.
 - Run `npm test` and `python3 scripts/validate_data.py` before opening a
