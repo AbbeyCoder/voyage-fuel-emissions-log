@@ -5,6 +5,12 @@ fuel use and CO₂ emissions — and sets that account against real published da
 13,806 cargo ships from the EU MRV register, and monthly port activity for
 29 Nigerian ports from IMF PortWatch.
 
+## Screenshots
+
+![Voyage Fuel & Emissions Log home view](screenshots/home.png)
+
+![Real-data findings section: 13,806 EU MRV cargo ships and Nigerian port activity](screenshots/real-data.png)
+
 Small fleets still run on noon reports and spreadsheets. The figures are already
 being collected every day — fuel burned, distance steamed, hours underway — but
 they sit in separate files, and nobody sees the pattern until the bunker bill
