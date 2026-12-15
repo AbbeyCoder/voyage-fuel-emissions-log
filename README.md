@@ -72,6 +72,27 @@ public Nigerian noon-report or vessel fuel dataset with defensible provenance
 and did not find one — that gap is documented in
 [DATA_SOURCES.md](DATA_SOURCES.md), not papered over.
 
+## KPI insights
+
+The KPIs I defined for this project, how each is calculated, and what the
+real data says:
+
+| KPI | Formula | Result | Insight |
+|---|---|---|---|
+| CO₂ intensity | CO₂ tonnes ÷ distance (nm), median by ship type | Container 546 kg/nm · LNG 523 · oil tanker 403 · bulk 261 · general cargo 110 | A mile costs very different amounts by ship type — mostly size and speed, not an efficiency verdict (no cargo denominator). |
+| Fuel intensity | Fuel tonnes ÷ distance (nm), median | Fastest third of container ships 252 kg/nm vs slowest third 100 kg/nm | Speed is the expensive habit: 2.5× the fuel per mile at 15.5 kn vs 10.3 kn median. Slow steaming is the cheapest emissions lever in the data. |
+| Fleet fuel share | Ship-type fuel ÷ cohort fuel | Container ships: 16% of ships, 41% of fuel (16.6 of 40.6 Mt) | Decarbonisation effort aimed at container shipping moves the total most. |
+| Emission factor check | CO₂ tonnes ÷ fuel tonnes | 3.13–3.20 oil types · 2.75 LNG | Reported data recovers the IMO/EU default factors the tool uses — the register is internally consistent. |
+| Port concentration | Lagos calls ÷ Nigeria calls (2025) | 1,956 ÷ 4,526 = 43%; ~70% of estimated import volume | Lagos is Nigeria's front door; congestion or disruption there is a national trade risk, not a local one. |
+| Tanker share | Tanker calls ÷ total calls (2025) | 2,041 ÷ 4,526 = 45% | Nearly half of Nigerian port traffic is tankers — energy logistics dominate the port system. |
+| Traffic growth | 2025 calls vs 2024 and prior peak | 4,526 vs 4,164 in 2024 (+8.7%); above 2021 peak of 4,508 | 2025 was the busiest year in the 2019–2026 series. |
+| Data-gap KPI | Nigeria-registered ships in EU MRV register | 0 of 17,544 reports | Nigerian-flagged shipping is invisible in the best verified emissions register — a measurement gap worth closing. |
+
+Tools used for this analysis: Python (pandas) for the reproducible data
+pipeline, with Excel/SQL/Power BI skills from TWDP training applied to
+checking, querying and presenting the same KPIs. Sources and limits are in
+[DATA_SOURCES.md](DATA_SOURCES.md).
+
 ## Who it is for
 
 - Small fleet and vessel operators who keep noon reports in spreadsheets
